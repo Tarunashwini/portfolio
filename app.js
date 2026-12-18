@@ -103,20 +103,22 @@
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  /* ---------- Connected-dots network behind the intro ---------- */
+  /* ---------- Connected-dots network behind the whole page ---------- */
   const canvas = document.getElementById('network');
   if (!canvas || reduce) return;
   const ctx = canvas.getContext('2d');
-  const hero = canvas.parentElement;
   const colors = ['#6366f1', '#8b5cf6', '#ec4899', '#14b8a6', '#f59e0b'];
-  let w, h, dpr, nodes = [], visible = true;
+  let w = 0, h, dpr, nodes = [], visible = true;
 
   function resize() {
+    const widthChanged = innerWidth !== w;
     dpr = Math.min(devicePixelRatio || 1, 2);
-    w = hero.clientWidth; h = hero.clientHeight;
+    w = innerWidth; h = innerHeight;
     canvas.width = w * dpr; canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = Math.round(Math.min(70, (w * h) / 16000));
+    // only re-seed when the width changes (mobile address bars change the height while scrolling)
+    if (!widthChanged && nodes.length) return;
+    const count = Math.round(Math.min(90, (w * h) / 15000));
     nodes = Array.from({ length: count }, () => ({
       x: Math.random() * w, y: Math.random() * h,
       vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35,
@@ -128,8 +130,7 @@
   function draw() {
     if (visible) {
       ctx.clearRect(0, 0, w, h);
-      const r = hero.getBoundingClientRect();
-      const mx = mouse.x - r.left, my = mouse.y - r.top;
+      const mx = mouse.x, my = mouse.y;
       for (let i = 0; i < nodes.length; i++) {
         const a = nodes[i];
         a.x += a.vx; a.y += a.vy;
@@ -166,7 +167,7 @@
     return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
   }
 
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(hero);
+  document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
   addEventListener('resize', resize);
   resize();
   draw();
